@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Lab 3D: Gerak Animasi (Kelas X DKV)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom Scrollbar for dark theme */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen w-screen overflow-hidden flex flex-col select-none">
+
+    <!-- WELCOME OVERLAY / SPLASH SCREEN -->
+    <div id="welcomeOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 transition-opacity duration-300">
+        <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden text-slate-800 border border-slate-200/60">
+            <!-- Header Card -->
+            <div class="bg-gradient-to-br from-cyan-50 via-sky-50 to-emerald-50 px-6 sm:px-7 py-5 border-b border-cyan-100 flex items-start justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-sky-600 uppercase mb-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z" />
+                        </svg>
+                        <span>Selamat Datang di Laboratorium Virtual</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-[26px] font-extrabold text-slate-900 tracking-tight leading-tight">Virtual Lab DKV</h2>
+                    <p class="text-[11px] sm:text-xs font-medium text-sky-700/80 mt-1">
+                        Gerak Animasi 3D • 12 Prinsip & Animation Curves • Modul 1-2
+                    </p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-sky-100/90 border border-sky-200 flex items-center justify-center shrink-0 shadow-sm text-xl">
+                    ✨
+                </div>
+            </div>
+
+            <!-- Body Card -->
+            <div class="p-6 sm:p-7 space-y-5">
+                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5 space-y-3 text-sm text-slate-600 leading-relaxed">
+                    <p class="font-bold text-slate-800">Halo, rekan-rekan siswa DKV!</p>
+                    <p>
+                        Platform simulator animasi 3D ini dirancang agar Anda tetap memiliki ruang belajar dan berlatih memahami gerak animasi secara mandiri kapan saja, langsung dari browser.
+                    </p>
+                    <p>
+                        Semoga platform ini bermanfaat untuk mengasah pemahaman tentang <strong class="text-slate-700">12 Prinsip Animasi</strong>, <strong class="text-slate-700">Keypose &amp; In Between</strong>, serta <strong class="text-slate-700">Animation Curves</strong>. Selamat bereksplorasi!
+                    </p>
+                    <div class="pt-1">
+                        <p class="text-slate-500 text-xs">Salam hangat,</p>
+                        <p class="font-bold text-sky-600">Bastian Puji W.</p>
+                    </div>
+                </div>
+
+                <!-- Status Bar 100% -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs font-semibold">
+                        <div class="flex items-center gap-1.5 text-emerald-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Ruangan Laboratorium &amp; Perangkat Siap!</span>
+                        </div>
+                        <span class="text-sky-600 font-bold">100%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div class="h-full w-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-500"></div>
+                    </div>
+                </div>
+
+                <!-- Single Start Button -->
+                <button id="startLabBtn" class="w-full py-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-sky-600/25 transition cursor-pointer flex items-center justify-center gap-2">
+                    <span>Mulai</span>
+                    <span class="text-base leading-none">→</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER / NAVIGATION -->
+    <header class="h-14 shrink-0 bg-slate-900 border-b border-slate-800 px-4 xl:px-6 flex items-center justify-between gap-4 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center font-extrabold text-slate-950 text-sm shadow-lg shadow-cyan-500/20">
+                3D
+            </div>
+            <div>
+                <h1 class="text-sm xl:text-base font-bold tracking-tight text-white leading-tight">Virtual Lab Gerak Animasi</h1>
+                <p class="text-[11px] text-slate-400 leading-tight">Kelas X DKV • Simulasi Interaktif</p>
+            </div>
+        </div>
+
+        <!-- Module Switcher -->
+        <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button id="mod1Btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-cyan-500 text-slate-950 shadow">
+                Modul 1: Bola Memantul
+            </button>
+            <button id="mod2Btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">
+                Modul 2: Animation Curves
+            </button>
+        </div>
+
+        <!-- Sidebar Toggle -->
+        <button id="toggleSidebarBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition cursor-pointer flex items-center gap-1.5">
+            <span>Panel Materi</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+        </button>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- LEFT / CENTER: 3D VIEWPORT + TIMELINE -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-950 relative">
+
+            <!-- 3D Canvas Container -->
+            <div id="canvasContainer" class="flex-1 w-full relative overflow-hidden cursor-grab active:cursor-grabbing">
+                <!-- Overlay Info Badge (Top Left) -->
+                <div class="absolute top-4 left-4 pointer-events-none flex flex-col gap-2 max-w-md z-10">
+                    <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 shadow-xl">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span id="frameBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">KEYPOSE</span>
+                            <span id="frameTitle" class="text-xs xl:text-sm font-bold text-white">Frame 1 / 24 — Puncak Atas</span>
+                        </div>
+                        <p id="frameDesc" class="text-[11px] xl:text-xs text-slate-300 leading-relaxed">
+                            Bola diam sejenak di titik tertinggi. Gambar in-between di dekatnya dibuat rapat (Slow Out).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Visual Aid Toggles (Top Right) -->
+                <div class="absolute top-4 right-4 z-10 flex flex-wrap justify-end gap-2 max-w-sm">
+                    <button id="toggleArcBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 backdrop-blur-md hover:bg-cyan-500/30 transition cursor-pointer">
+                        Arc: ON
+                    </button>
+                    <button id="toggleOnionBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 backdrop-blur-md hover:bg-sky-500/30 transition cursor-pointer">
+                        Onion Skin: ON
+                    </button>
+                    <button id="toggleSquashBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 backdrop-blur-md hover:bg-emerald-500/30 transition cursor-pointer">
+                        Squash & Stretch: ON
+                    </button>
+                    <button id="toggleEaseBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-violet-500/20 text-violet-300 border border-violet-500/40 backdrop-blur-md hover:bg-violet-500/30 transition cursor-pointer">
+                        Slow In/Out: ON
+                    </button>
+                </div>
+
+                <!-- Camera Hint (Bottom Left of Canvas) -->
+                <div class="absolute bottom-3 left-4 pointer-events-none text-[11px] text-slate-400 bg-slate-900/70 px-2.5 py-1 rounded-lg border border-slate-800 backdrop-blur-sm">
+                    Drag: Putar Kamera 360° • Scroll: Zoom
+                </div>
+            </div>
+
+            <!-- TIMELINE & PLAYBACK CONTROLS -->
+            <div class="shrink-0 bg-slate-900 border-t border-slate-800 px-4 xl:px-6 py-3 z-10">
+                <div class="w-full max-w-[1600px] mx-auto flex flex-col gap-3">
+
+                    <!-- Controls Row -->
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <button id="prevFrameBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer" title="Frame Sebelumnya">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                                </svg>
+                            </button>
+
+                            <button id="playPauseBtn" class="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-cyan-500/20 transition cursor-pointer min-w-[92px] justify-center">
+                                <span id="playIcon">▶</span>
+                                <span id="playText">Play</span>
+                            </button>
+
+                            <button id="nextFrameBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition cursor-pointer" title="Frame Berikutnya">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
+
+                            <!-- Loop ON/OFF Toggle -->
+                            <button id="toggleLoopBtn" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition cursor-pointer">
+                                Loop: ON
+                            </button>
+                        </div>
+
+                        <!-- FPS Slider & Duration Indicator -->
+                        <div class="flex items-center gap-3 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+                            <span class="text-xs font-semibold text-slate-400">Kecepatan:</span>
+                            <input id="fpsSlider" type="range" min="4" max="100" value="24" class="w-28 sm:w-36 accent-cyan-400 cursor-pointer">
+                            <span id="fpsValue" class="text-xs font-bold text-cyan-300 w-14 text-right">24 fps</span>
+                            <div class="h-4 w-px bg-slate-800"></div>
+                            <span id="durationValue" class="text-[11px] font-medium text-emerald-400">2.00 dtk (Tetap)</span>
+                        </div>
+                    </div>
+
+                    <!-- Frame Buttons Strip -->
+                    <div id="timelineFrames" class="flex gap-1 bg-slate-950 p-2 rounded-xl border border-slate-800 overflow-x-auto">
+                        <!-- Diisi secara dinamis oleh JavaScript sesuai nilai FPS -->
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR: MATERI & MODUL 2 GRAPH EDITOR -->
+        <aside id="sidebar" class="w-80 lg:w-96 xl:w-[420px] 2xl:w-[460px] shrink-0 bg-slate-900 border-l border-slate-800 flex flex-col transition-transform duration-300 z-20">
+
+            <!-- Sidebar Content for Modul 1 -->
+            <div id="sidebarMod1" class="flex-1 flex flex-col overflow-hidden">
+                <!-- Tabs -->
+                <div class="flex border-b border-slate-800 px-2 pt-2 gap-1 bg-slate-900 shrink-0">
+                    <button class="side-tab flex-1 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-cyan-400 text-cyan-300 bg-slate-800/50 cursor-pointer" data-tab="prinsip">12 Prinsip</button>
+                    <button class="side-tab flex-1 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer" data-tab="chart">Keypose & Chart</button>
+                    <button class="side-tab flex-1 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer" data-tab="kuis">Kuis Mini</button>
+                </div>
+
+                <!-- Tab Panels -->
+                <div class="flex-1 overflow-y-auto p-4 space-y-3">
+                    <!-- 12 Prinsip Panel -->
+                    <div id="tab-prinsip" class="tab-panel space-y-2.5">
+                        <p class="text-xs text-slate-400 mb-2">Dirumuskan oleh animator Disney (Ollie Johnston & Frank Thomas) agar gerak tidak kaku seperti robot.</p>
+                        <div id="principlesList" class="space-y-2"></div>
+                    </div>
+
+                    <!-- Keypose & Chart Panel -->
+                    <div id="tab-chart" class="tab-panel hidden space-y-4">
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                            <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider">Keypose (Kuning)</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">Pose paling penting yang menjelaskan inti cerita dan perubahan arah gerak (puncak atas, benturan lantai, puncak pantulan).</p>
+                        </div>
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                            <h3 class="text-xs font-bold text-emerald-300 uppercase tracking-wider">Breakdown Pose (Hijau)</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">Pose penghubung di antara dua keypose yang menentukan lintasan lengkung (arc) dan posisi berat benda.</p>
+                        </div>
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2">
+                            <h3 class="text-xs font-bold text-sky-300 uppercase tracking-wider">In Between (Biru)</h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">Gambar pengisi di sela keypose dan breakdown. Jarak rapat = lambat (Slow In/Out), jarak renggang = cepat.</p>
+                        </div>
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+                            <h3 class="text-xs font-bold text-white mb-2">Legenda Timing Chart (Simulasi)</h3>
+                            <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                <span>| Keypose</span>
+                                <span>( ) Breakdown</span>
+                                <span>- In Between</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kuis Mini Panel -->
+                    <div id="tab-kuis" class="tab-panel hidden space-y-4">
+                        <!-- Score Header -->
+                        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 flex items-center justify-between">
+                            <div>
+                                <p class="text-[11px] text-slate-400">Skor Anda</p>
+                                <p id="quizScoreText" class="text-xl font-extrabold text-cyan-400 leading-tight">0 <span class="text-xs font-medium text-slate-500">/ 100</span></p>
+                            </div>
+                            <div class="text-right flex flex-col items-end gap-1">
+                                <span id="quizProgressText" class="text-[11px] font-semibold text-slate-300">0 / 5 Terjawab</span>
+                                <button id="resetQuizBtn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                                    Ulangi Kuis
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Container 5 Soal -->
+                        <div id="quizContainer" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Content for Modul 2 (Animation Curves) -->
+            <div id="sidebarMod2" class="flex-1 flex flex-col overflow-hidden hidden">
+                <div class="p-4 border-b border-slate-800">
+                    <h2 class="text-sm font-bold text-white">Graph Editor: Animation Curves</h2>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Bentuk kurva menentukan kecepatan & karakter gerak objek 3D.</p>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                    <!-- 2D Curve Canvas -->
+                    <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                        <div class="flex justify-between text-[10px] text-slate-400 mb-1.5">
+                            <span>Sumbu Y: Posisi</span>
+                            <span>Sumbu X: Waktu (2 dtk)</span>
+                        </div>
+                        <canvas id="curveCanvas" class="w-full h-48 rounded-lg bg-slate-900 border border-slate-800"></canvas>
+                    </div>
+
+                    <!-- Curve Preset Buttons -->
+                    <div class="space-y-2">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Pilih Bentuk Kurva:</h3>
+                        <div id="curveButtons" class="grid grid-cols-2 gap-2"></div>
+                    </div>
+
+                    <!-- Curve Explanation Box -->
+                    <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+                        <h4 id="activeCurveTitle" class="text-xs font-bold text-indigo-300">Ease In-Out (Smooth)</h4>
+                        <p id="activeCurveDesc" class="text-[11px] text-slate-300 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // =========================
+        // 1. STATE APLIKASI & DATA
+        // =========================
+        let currentModule = 1; // 1 = Bola Memantul, 2 = Animation Curves
+        let fps = 24;
+        let TOTAL_FRAMES = 24;
+        const DURATION_MS = 2000; // Durasi terkunci 2.00 detik
+        let animProgress = 0;
+        let currentFrame = 0;
+        let isPlaying = false;
+        let isLooping = true;
+        let lastTimestamp = 0;
+
+        let showArc = true;
+        let showOnion = true;
+        let enableSquash = true;
+        let enableEase = true;
+        let activeCurve = 'easeInOut';
+
+        const curveDefinitions = {
+            linear: {
+                name: 'Linear (Konstan)',
+                desc: 'Kecepatan konstan dari awal sampai akhir tanpa percepatan. Terlihat kaku seperti robot.',
+                fn: (t) => t
+            },
+            easeIn: {
+                name: 'Ease In (Slow Out)',
+                desc: 'Mulai perlahan di awal lalu melesat makin cepat menjelang akhir lintasan.',
+                fn: (t) => t * t * t
+            },
+            easeOut: {
+                name: 'Ease Out (Slow In)',
+                desc: 'Meluncur cepat di awal lalu melambat halus saat mendekati titik berhenti.',
+                fn: (t) => 1 - Math.pow(1 - t, 3)
+            },
+            easeInOut: {
+                name: 'Ease In-Out (Smooth)',
+                desc: 'Gerakan paling alami: mulai pelan, cepat di tengah, lalu melambat saat berhenti.',
+                fn: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+            },
+            bounce: {
+                name: 'Bounce (Memantul)',
+                desc: 'Efek pantulan elastis bertahap seperti benda jatuh membentur permukaan keras.',
+                fn: (t) => {
+                    const n1 = 7.5625, d1 = 2.75;
+                    if (t < 1 / d1) return n1 * t * t;
+                    else if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
+                    else if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
+                    else return n1 * (t -= 2.625 / d1) * t + 0.984375;
+                }
+            },
+            back: {
+                name: 'Back (Overshoot)',
+                desc: 'Melewati target sedikit sebelum kembali berhenti. Sangat baik untuk efek komedi/kartun.',
+                fn: (t) => {
+                    const c1 = 1.70158, c3 = c1 + 1;
+                    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+                }
+            }
+        };
+
+        const principlesData = [
+            { num: 1, title: 'Squash and Stretch', desc: 'Memberi kesan bobot & kelenturan. Volume benda tetap sama saat memipih (squash) maupun memanjang (stretch).' },
+            { num: 2, title: 'Anticipation', desc: 'Gerakan persiapan (ancang-ancang) sebelum aksi utama agar penonton siap melihat apa yang terjadi.' },
+            { num: 3, title: 'Staging', desc: 'Penataan kamera, posisi karakter, dan latar agar fokus penonton langsung tertuju pada aksi utama.' },
+            { num: 4, title: 'Straight Ahead & Pose to Pose', desc: 'Straight ahead menggambar berurutan dari frame 1; pose to pose menentukan pose kunci dulu lalu mengisi jedanya.' },
+            { num: 5, title: 'Follow Through & Overlapping', desc: 'Bagian tambahan (rambut/jubah) tetap bergerak sesaat setelah tubuh utama berhenti dengan waktu berbeda.' },
+            { num: 6, title: 'Slow In & Slow Out', desc: 'Gerakan alami mulai pelan, cepat di tengah, dan melambat di akhir dengan merapatkan jarak gambar.' },
+            { num: 7, title: 'Arc (Lintasan Lengkung)', desc: 'Gerak makhluk hidup dan benda terlempar hampir selalu membentuk lintasan kurva, bukan garis lurus kaku.' },
+            { num: 8, title: 'Secondary Action', desc: 'Gerakan tambahan yang memperkuat aksi utama tanpa mencuri fokus penonton.' },
+            { num: 9, title: 'Timing dan Spacing', desc: 'Timing mengatur durasi (jumlah frame); spacing mengatur jarak antar-frame (rapat = lambat, renggang = cepat).' },
+            { num: 10, title: 'Exaggeration', desc: 'Melebih-lebihkan ekspresi atau pose melampaui batas realistis agar emosi dan komedi terbaca jelas.' },
+            { num: 11, title: 'Solid Drawing', desc: 'Pemahaman bentuk tiga dimensi (bobot, keseimbangan, perspektif) agar tidak terlihat datar.' },
+            { num: 12, title: 'Appeal', desc: 'Desain dan pembawaan karakter yang kuat, jelas siluetnya, dan mudah diingat penonton.' }
+        ];
+
+        function getFrameMetadata(index, total) {
+            const denom = Math.max(1, total - 1);
+            const impact = Math.round(denom / 2);
+            const q1 = Math.round(denom * 0.25);
+            const q3 = Math.round(denom * 0.75);
+
+            if (index === 0) {
+                return { type: 'KEYPOSE', title: 'Puncak Atas (Awal)', desc: 'Bola diam sejenak di titik tertinggi. Gambar in-between di dekatnya dibuat rapat (Slow Out).' };
+            } else if (index === impact) {
+                return { type: 'KEYPOSE', title: 'Benturan Lantai (Squash)', desc: 'Bola menyentuh lantai dan memipih (squash) sambil mempertahankan volume aslinya.' };
+            } else if (index === denom) {
+                return { type: 'KEYPOSE', title: 'Puncak Pantulan (Akhir)', desc: 'Bola kembali melambat dan mencapai puncak pantulan berikutnya (Slow In).' };
+            } else if (index === q1) {
+                return { type: 'BREAKDOWN', title: 'Jatuh (Stretch)', desc: 'Jarak antar-gambar makin renggang (spacing lebar) dan bola memanjang mengikuti lintasan lengkung (arc).' };
+            } else if (index === q3) {
+                return { type: 'BREAKDOWN', title: 'Memantul Naik', desc: 'Bola lepas dari lantai menuju puncak dengan kecepatan mulai berkurang.' };
+            } else {
+                return { type: 'IN BETWEEN', title: 'Frame Pengisi', desc: 'Gambar pengisi di antara keypose dan breakdown untuk menjaga kehalusan gerak.' };
+            }
+        }
+
+        // Populate 12 Prinsip List (Interaktif - klik untuk menampilkan visual posisi bola)
+        const principlesListEl = document.getElementById('principlesList');
+
+        function setVisualToggleState(id, value, label, activeClass) {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.textContent = `${label}: ${value ? 'ON' : 'OFF'}`;
+            btn.className = value
+                ? `px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border backdrop-blur-md transition cursor-pointer ${activeClass}`
+                : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-400 border border-slate-700 backdrop-blur-md hover:bg-slate-700 transition cursor-pointer';
+        }
+
+        function demoPrinciple(p) {
+            // Pastikan berada di Modul 1
+            if (currentModule !== 1) {
+                mod1Btn.click();
+            }
+
+            // Pause animasi agar siswa bisa mengamati pose spesifik
+            isPlaying = false;
+            updatePlayButton();
+
+            const denom = Math.max(1, TOTAL_FRAMES - 1);
+            const impactFrame = Math.round(denom / 2);
+            let targetFrame = 0;
+
+            switch (p.num) {
+                case 1: // Squash and Stretch
+                    enableSquash = true;
+                    showOnion = true;
+                    targetFrame = impactFrame;
+                    break;
+                case 2: // Anticipation
+                    enableSquash = true;
+                    enableEase = true;
+                    targetFrame = 0;
+                    break;
+                case 3: // Staging
+                    camTheta = 0.0;
+                    camPhi = 1.25;
+                    camRadius = 17;
+                    updateCameraPosition();
+                    targetFrame = Math.round(denom * 0.25);
+                    break;
+                case 4: // Straight Ahead & Pose to Pose
+                    showOnion = true;
+                    targetFrame = impactFrame;
+                    break;
+                case 5: // Follow Through & Overlapping
+                    showOnion = true;
+                    enableSquash = true;
+                    targetFrame = Math.min(denom, impactFrame + Math.max(1, Math.round(TOTAL_FRAMES * 0.12)));
+                    break;
+                case 6: // Slow In & Slow Out
+                    enableEase = true;
+                    showOnion = true;
+                    targetFrame = Math.max(0, Math.round(denom * 0.1));
+                    break;
+                case 7: // Arc
+                    showArc = true;
+                    showOnion = true;
+                    targetFrame = Math.round(denom * 0.25);
+                    break;
+                case 8: // Secondary Action
+                    enableSquash = true;
+                    showArc = true;
+                    targetFrame = Math.round(denom * 0.75);
+                    break;
+                case 9: // Timing & Spacing
+                    showOnion = true;
+                    enableEase = true;
+                    targetFrame = Math.round(denom * 0.35);
+                    break;
+                case 10: // Exaggeration
+                    enableSquash = true;
+                    targetFrame = impactFrame;
+                    break;
+                case 11: // Solid Drawing
+                    camTheta = 0.65;
+                    camPhi = 1.1;
+                    camRadius = 14;
+                    updateCameraPosition();
+                    targetFrame = Math.round(denom * 0.25);
+                    break;
+                case 12: // Appeal
+                    camTheta = -0.35;
+                    camPhi = 1.2;
+                    camRadius = 13;
+                    updateCameraPosition();
+                    targetFrame = Math.round(denom * 0.65);
+                    break;
+            }
+
+            setVisualToggleState('toggleArcBtn', showArc, 'Arc', 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 hover:bg-cyan-500/30');
+            setVisualToggleState('toggleOnionBtn', showOnion, 'Onion Skin', 'bg-sky-500/20 text-sky-300 border-sky-500/40 hover:bg-sky-500/30');
+            setVisualToggleState('toggleSquashBtn', enableSquash, 'Squash & Stretch', 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30');
+            setVisualToggleState('toggleEaseBtn', enableEase, 'Slow In/Out', 'bg-violet-500/20 text-violet-300 border-violet-500/40 hover:bg-violet-500/30');
+
+            applyFrame(targetFrame);
+
+            // Sorot info prinsip di badge overlay
+            frameBadgeEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+            frameBadgeEl.textContent = `PRINSIP ${p.num}`;
+            frameTitleEl.textContent = `${p.title} (Frame ${targetFrame + 1}/${TOTAL_FRAMES})`;
+            frameDescEl.textContent = p.desc;
+
+            // Highlight kartu prinsip yang aktif
+            document.querySelectorAll('.principle-card').forEach(el => {
+                const isActive = parseInt(el.dataset.num, 10) === p.num;
+                el.classList.toggle('border-cyan-400', isActive);
+                el.classList.toggle('bg-cyan-500/10', isActive);
+                el.classList.toggle('border-slate-800', !isActive);
+                el.classList.toggle('bg-slate-950', !isActive);
+            });
+        }
+
+        principlesData.forEach(p => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.dataset.num = p.num;
+            card.className = 'principle-card w-full text-left bg-slate-950 p-3 rounded-xl border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-900 transition cursor-pointer';
+            card.innerHTML = `<div class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-md bg-cyan-500/20 text-cyan-300 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${p.num}</span>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold text-white">${p.title}</h4>
+                        <span class="text-[10px] font-semibold text-cyan-400 shrink-0">Lihat 3D</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed mt-0.5">${p.desc}</p>
+                </div>
+            </div>`;
+            card.addEventListener('click', () => demoPrinciple(p));
+            principlesListEl.appendChild(card);
+        });
+
+        // Populate Curve Buttons (Modul 2)
+        const curveButtonsEl = document.getElementById('curveButtons');
+        Object.keys(curveDefinitions).forEach(key => {
+            const btn = document.createElement('button');
+            btn.dataset.curve = key;
+            btn.className = 'curve-btn px-3 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer text-left';
+            btn.textContent = curveDefinitions[key].name;
+            btn.addEventListener('click', () => {
+                activeCurve = key;
+                updateCurveButtonsUI();
+                updateArcAndOnions();
+                applyFrame(currentFrame);
+            });
+            curveButtonsEl.appendChild(btn);
+        });
+
+        function updateCurveButtonsUI() {
+            document.querySelectorAll('.curve-btn').forEach(btn => {
+                const isActive = btn.dataset.curve === activeCurve;
+                btn.className = isActive
+                    ? 'curve-btn px-3 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer text-left bg-indigo-500/20 border-indigo-400 text-indigo-300'
+                    : 'curve-btn px-3 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer text-left bg-slate-950 border-slate-800 text-slate-400 hover:text-white';
+            });
+            document.getElementById('activeCurveTitle').textContent = curveDefinitions[activeCurve].name;
+            document.getElementById('activeCurveDesc').textContent = curveDefinitions[activeCurve].desc;
+        }
+        updateCurveButtonsUI();
+
+        // =========================
+        // 2. THREE.JS 3D SCENE
+        // =========================
+        const container = document.getElementById('canvasContainer');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020617);
+        scene.fog = new THREE.Fog(0x020617, 22, 48);
+
+        const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+        let camTheta = 0.0;
+        let camPhi = 1.25;
+        let camRadius = 17;
+
+        function updateCameraPosition() {
+            camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+            camera.position.y = Math.max(0.8, camRadius * Math.cos(camPhi) + 2.5);
+            camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+            camera.lookAt(0, 2.8, 0);
+        }
+        updateCameraPosition();
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+
+        // Lighting
+        const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.9);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(8, 16, 10);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        // Floor Grid
+        const gridHelper = new THREE.GridHelper(28, 28, 0x1e293b, 0x0f172a);
+        scene.add(gridHelper);
+
+        const floorGeo = new THREE.PlaneGeometry(40, 40);
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x0b1120, roughness: 0.9 });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.y = -0.01;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Main Ball
+        const ballRadius = 0.85;
+        const ballGeo = new THREE.SphereGeometry(ballRadius, 32, 32);
+        const ballMat = new THREE.MeshStandardMaterial({
+            color: 0x06b6d4,
+            roughness: 0.25,
+            metalness: 0.2
+        });
+        const ball = new THREE.Mesh(ballGeo, ballMat);
+        ball.castShadow = true;
+        scene.add(ball);
+
+        // Stripe ring around ball so rotation is visible
+        const stripeGeo = new THREE.TorusGeometry(ballRadius + 0.01, 0.06, 12, 32);
+        const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+        const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+        ball.add(stripe);
+
+        // Onion Skin Ghosts (Dinamis hingga 100 frame)
+        const onionGroup = new THREE.Group();
+        const onionMeshes = [];
+        for (let i = 0; i < 100; i++) {
+            const gMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.16,
+                wireframe: i % 2 !== 0
+            });
+            const ghost = new THREE.Mesh(ballGeo, gMat);
+            ghost.visible = false;
+            onionGroup.add(ghost);
+            onionMeshes.push(ghost);
+        }
+        scene.add(onionGroup);
+
+        // Arc Path Line
+        const arcGroup = new THREE.Group();
+        scene.add(arcGroup);
+
+        // Hitung posisi, skala (squash/stretch), dan rotasi bola per frame
+        function getBallTransform(frameIndex) {
+            const denom = Math.max(1, TOTAL_FRAMES - 1);
+            // Mode Modul 2: Pergerakan berdasarkan Curve (Linear/Ease/Bounce/dll)
+            if (currentModule === 2) {
+                const t = frameIndex / denom;
+                const eased = curveDefinitions[activeCurve].fn(t);
+                const xStart = -6.0;
+                const xEnd = 6.0;
+                const x = xStart + (xEnd - xStart) * eased;
+                const y = ballRadius + 2.2;
+                return { x, y, scaleX: 1, scaleY: 1, scaleZ: 1, rotZ: -eased * Math.PI * 2 };
+            }
+
+            const impactFrame = Math.round(denom / 2);
+            const xStart = -6.0;
+            const xEnd = 6.0;
+            const x = xStart + (xEnd - xStart) * (frameIndex / denom);
+            const maxH = 6.2;
+
+            let y = ballRadius;
+            let scaleX = 1, scaleY = 1, scaleZ = 1;
+            let rotZ = 0;
+
+            if (frameIndex <= impactFrame) {
+                const t = impactFrame === 0 ? 0 : frameIndex / impactFrame;
+                const progress = enableEase ? (t * t) : t;
+                y = ballRadius + maxH * (1 - progress);
+            } else {
+                const t = (denom - impactFrame) === 0 ? 0 : (frameIndex - impactFrame) / (denom - impactFrame);
+                const progress = enableEase ? (1 - Math.pow(1 - t, 2)) : t;
+                y = ballRadius + maxH * progress;
+            }
+
+            // Squash & Stretch Logic (Volume Konstan: scaleX * scaleY * scaleZ = 1)
+            if (enableSquash) {
+                const distFromImpact = frameIndex - impactFrame;
+                const ratio = frameIndex / denom;
+                if (distFromImpact === 0) {
+                    scaleY = 0.58;
+                    scaleX = scaleZ = 1 / Math.sqrt(scaleY);
+                    y = ballRadius * scaleY;
+                } else if (ratio >= 0.3 && ratio < 0.5) {
+                    scaleY = 1.24;
+                    scaleX = scaleZ = 1 / Math.sqrt(scaleY);
+                    rotZ = -0.35;
+                } else if (ratio > 0.5 && ratio <= 0.7) {
+                    scaleY = 1.22;
+                    scaleX = scaleZ = 1 / Math.sqrt(scaleY);
+                    rotZ = 0.35;
+                }
+            }
+
+            return { x, y, scaleX, scaleY, scaleZ, rotZ };
+        }
+
+        function updateArcAndOnions() {
+            while (arcGroup.children.length > 0) arcGroup.remove(arcGroup.children[0]);
+
+            const points = [];
+            for (let i = 0; i < onionMeshes.length; i++) {
+                const ghost = onionMeshes[i];
+                if (i < TOTAL_FRAMES) {
+                    const tr = getBallTransform(i);
+                    points.push(new THREE.Vector3(tr.x, tr.y, 0));
+
+                    const meta = getFrameMetadata(i, TOTAL_FRAMES);
+                    ghost.material.color.setHex(
+                        currentModule === 2 ? 0x818cf8 :
+                        (meta.type === 'KEYPOSE' ? 0xfbbf24 : (meta.type === 'BREAKDOWN' ? 0x34d399 : 0x38bdf8))
+                    );
+                    ghost.position.set(tr.x, tr.y, 0);
+                    ghost.scale.set(tr.scaleX, tr.scaleY, tr.scaleZ);
+                    ghost.rotation.z = tr.rotZ;
+                    ghost.visible = showOnion && i !== currentFrame;
+                } else {
+                    ghost.visible = false;
+                }
+            }
+
+            if (points.length >= 2) {
+                const curve = new THREE.CatmullRomCurve3(points);
+                const curvePts = curve.getPoints(Math.max(64, TOTAL_FRAMES * 2));
+                const lineGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
+                const lineMat = new THREE.LineBasicMaterial({ color: currentModule === 2 ? 0x818cf8 : 0x22d3ee, transparent: true, opacity: 0.75 });
+                const line = new THREE.Line(lineGeo, lineMat);
+                line.visible = showArc;
+                arcGroup.add(line);
+            }
+        }
+
+        // Camera Mouse / Touch Orbit
+        let isDragging = false;
+        let prevX = 0, prevY = 0;
+
+        container.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+        window.addEventListener('mouseup', () => { isDragging = false; });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            camTheta -= (e.clientX - prevX) * 0.008;
+            camPhi = Math.max(0.25, Math.min(Math.PI / 2 - 0.05, camPhi - (e.clientY - prevY) * 0.008));
+            prevX = e.clientX; prevY = e.clientY;
+            updateCameraPosition();
+        });
+        container.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            camRadius = Math.max(7, Math.min(32, camRadius + e.deltaY * 0.01));
+            updateCameraPosition();
+        }, { passive: false });
+
+        // =========================
+        // 3. UI & TIMELINE LOGIC
+        // =========================
+        const timelineFramesEl = document.getElementById('timelineFrames');
+        const frameBadgeEl = document.getElementById('frameBadge');
+        const frameTitleEl = document.getElementById('frameTitle');
+        const frameDescEl = document.getElementById('frameDesc');
+        const sidebarEl = document.getElementById('sidebar');
+
+        function rebuildTimeline() {
+            if (!timelineFramesEl) return;
+            timelineFramesEl.innerHTML = '';
+            for (let i = 0; i < TOTAL_FRAMES; i++) {
+                const meta = getFrameMetadata(i, TOTAL_FRAMES);
+                const btn = document.createElement('button');
+                btn.className = 'frame-btn h-10 rounded-lg text-xs font-bold border transition flex flex-col items-center justify-center cursor-pointer flex-1 min-w-[30px] shrink-0';
+                btn.dataset.index = i;
+                const dotColor = meta.type === 'KEYPOSE' ? 'bg-amber-400' : (meta.type === 'BREAKDOWN' ? 'bg-emerald-400' : 'bg-sky-400');
+                btn.innerHTML = `<span>${i + 1}</span><span class="w-1.5 h-1.5 rounded-full ${dotColor} mt-0.5"></span>`;
+                btn.addEventListener('click', () => {
+                    isPlaying = false;
+                    updatePlayButton();
+                    applyFrame(i);
+                });
+                timelineFramesEl.appendChild(btn);
+            }
+        }
+
+        function drawCurveGraph() {
+            const canvas = document.getElementById('curveCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width = canvas.clientWidth;
+            const h = canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, w, h);
+
+            const pad = 20;
+            const gw = w - pad * 2;
+            const gh = h - pad * 2;
+
+            // Grid
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const gx = pad + (gw / 4) * i;
+                const gy = pad + (gh / 4) * i;
+                ctx.beginPath(); ctx.moveTo(gx, pad); ctx.lineTo(gx, h - pad); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(w - pad, gy); ctx.stroke();
+            }
+
+            // Curve
+            const fn = curveDefinitions[activeCurve].fn;
+            ctx.strokeStyle = '#818cf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let i = 0; i <= 60; i++) {
+                const t = i / 60;
+                const val = fn(t);
+                const x = pad + t * gw;
+                const y = (h - pad) - val * gh;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Playhead
+            const denom = Math.max(1, TOTAL_FRAMES - 1);
+            const tNow = currentFrame / denom;
+            const px = pad + tNow * gw;
+            const py = (h - pad) - fn(tNow) * gh;
+
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(px, pad); ctx.lineTo(px, h - pad); ctx.stroke();
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function updateUI() {
+            if (currentModule === 2) {
+                const c = curveDefinitions[activeCurve];
+                frameBadgeEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+                frameBadgeEl.textContent = 'CURVE: ' + c.name.toUpperCase();
+                frameTitleEl.textContent = `Frame ${currentFrame + 1} / ${TOTAL_FRAMES}`;
+                frameDescEl.textContent = c.desc;
+                drawCurveGraph();
+            } else {
+                const meta = getFrameMetadata(currentFrame, TOTAL_FRAMES);
+                frameTitleEl.textContent = `Frame ${currentFrame + 1} / ${TOTAL_FRAMES} — ${meta.title}`;
+                frameDescEl.textContent = meta.desc;
+                if (meta.type === 'KEYPOSE') {
+                    frameBadgeEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                } else if (meta.type === 'BREAKDOWN') {
+                    frameBadgeEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                } else {
+                    frameBadgeEl.className = 'text-xs font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30';
+                }
+                frameBadgeEl.textContent = meta.type;
+            }
+            document.querySelectorAll('.frame-btn').forEach((btn, idx) => {
+                btn.classList.toggle('bg-cyan-500/20', idx === currentFrame);
+                btn.classList.toggle('border-cyan-400', idx === currentFrame);
+                btn.classList.toggle('text-white', idx === currentFrame);
+                btn.classList.toggle('bg-slate-900', idx !== currentFrame);
+                btn.classList.toggle('border-slate-800', idx !== currentFrame);
+                btn.classList.toggle('text-slate-400', idx !== currentFrame);
+            });
+        }
+
+        function applyFrame(index) {
+            currentFrame = ((index % TOTAL_FRAMES) + TOTAL_FRAMES) % TOTAL_FRAMES;
+            animProgress = TOTAL_FRAMES <= 1 ? 0 : currentFrame / TOTAL_FRAMES;
+            const tr = getBallTransform(currentFrame);
+            ball.position.set(tr.x, tr.y, 0);
+            ball.scale.set(tr.scaleX, tr.scaleY, tr.scaleZ);
+            ball.rotation.z = tr.rotZ;
+            updateArcAndOnions();
+            updateUI();
+        }
+
+        function updatePlayButton() {
+            const playIcon = document.getElementById('playIcon');
+            const playText = document.getElementById('playText');
+            if (playIcon && playText) {
+                playIcon.textContent = isPlaying ? '❚❚' : '▶';
+                playText.textContent = isPlaying ? 'Pause' : 'Play';
+            }
+        }
+
+        // =========================
+        // 4. EVENT LISTENERS
+        // =========================
+        document.getElementById('playPauseBtn').addEventListener('click', () => {
+            if (!isPlaying && !isLooping && currentFrame >= TOTAL_FRAMES - 1) {
+                currentFrame = 0;
+                animProgress = 0;
+                applyFrame(0);
+            }
+            isPlaying = !isPlaying;
+            lastTimestamp = performance.now();
+            updatePlayButton();
+        });
+
+        document.getElementById('prevFrameBtn').addEventListener('click', () => {
+            isPlaying = false;
+            updatePlayButton();
+            applyFrame(currentFrame - 1);
+        });
+
+        document.getElementById('nextFrameBtn').addEventListener('click', () => {
+            isPlaying = false;
+            updatePlayButton();
+            applyFrame(currentFrame + 1);
+        });
+
+        document.getElementById('toggleLoopBtn').addEventListener('click', (e) => {
+            isLooping = !isLooping;
+            e.target.textContent = `Loop: ${isLooping ? 'ON' : 'OFF'}`;
+            e.target.className = isLooping
+                ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition cursor-pointer'
+                : 'px-3 py-2 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition cursor-pointer';
+        });
+
+        document.getElementById('fpsSlider').addEventListener('input', (e) => {
+            fps = parseInt(e.target.value, 10);
+            TOTAL_FRAMES = fps;
+            document.getElementById('fpsValue').textContent = `${fps} fps`;
+            document.getElementById('durationValue').textContent = '2.00 dtk (Tetap)';
+            currentFrame = Math.min(TOTAL_FRAMES - 1, Math.floor(animProgress * TOTAL_FRAMES));
+            rebuildTimeline();
+            applyFrame(currentFrame);
+        });
+
+        // Visual Aid Toggles
+        function bindToggle(id, getter, setter, label, activeClass) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('click', () => {
+                const next = !getter();
+                setter(next);
+                btn.textContent = `${label}: ${next ? 'ON' : 'OFF'}`;
+                btn.className = next
+                    ? `px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border backdrop-blur-md transition cursor-pointer ${activeClass}`
+                    : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-400 border border-slate-700 backdrop-blur-md hover:bg-slate-700 transition cursor-pointer';
+                updateArcAndOnions();
+                applyFrame(currentFrame);
+            });
+        }
+        bindToggle('toggleArcBtn', () => showArc, v => showArc = v, 'Arc', 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 hover:bg-cyan-500/30');
+        bindToggle('toggleOnionBtn', () => showOnion, v => showOnion = v, 'Onion Skin', 'bg-sky-500/20 text-sky-300 border-sky-500/40 hover:bg-sky-500/30');
+        bindToggle('toggleSquashBtn', () => enableSquash, v => enableSquash = v, 'Squash & Stretch', 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30');
+        bindToggle('toggleEaseBtn', () => enableEase, v => enableEase = v, 'Slow In/Out', 'bg-violet-500/20 text-violet-300 border-violet-500/40 hover:bg-violet-500/30');
+
+        // Module Switcher
+        const mod1Btn = document.getElementById('mod1Btn');
+        const mod2Btn = document.getElementById('mod2Btn');
+        const sidebarMod1 = document.getElementById('sidebarMod1');
+        const sidebarMod2 = document.getElementById('sidebarMod2');
+
+        mod1Btn.addEventListener('click', () => {
+            currentModule = 1;
+            mod1Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-cyan-500 text-slate-950 shadow';
+            mod2Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white';
+            sidebarMod1.classList.remove('hidden');
+            sidebarMod2.classList.add('hidden');
+            ballMat.color.setHex(0x06b6d4);
+            applyFrame(currentFrame);
+        });
+
+        mod2Btn.addEventListener('click', () => {
+            currentModule = 2;
+            mod2Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-indigo-500 text-white shadow';
+            mod1Btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white';
+            sidebarMod2.classList.remove('hidden');
+            sidebarMod1.classList.add('hidden');
+            ballMat.color.setHex(0x6366f1);
+            applyFrame(currentFrame);
+            setTimeout(drawCurveGraph, 50);
+        });
+
+        // Sidebar Tabs (Modul 1)
+        document.querySelectorAll('.side-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.side-tab').forEach(t => {
+                    t.className = 'side-tab flex-1 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer';
+                });
+                tab.className = 'side-tab flex-1 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-cyan-400 text-cyan-300 bg-slate-800/50 cursor-pointer';
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+                document.getElementById('tab-' + tab.dataset.tab).classList.remove('hidden');
+            });
+        });
+
+        // Quiz Logic (5 Soal Pilihan Ganda, Skor 0-100)
+        const quizQuestions = [
+            {
+                q: '1. Saat bola memipih menyentuh lantai (squash), apa yang harus dijaga?',
+                options: [
+                    { text: 'Warna bola berubah gelap', correct: false },
+                    { text: 'Volume benda tetap sama (samping melebar)', correct: true },
+                    { text: 'Kecepatan menjadi konstan (linear)', correct: false }
+                ]
+            },
+            {
+                q: '2. Untuk membuat gerakan melambat di dekat pose akhir (Slow In), jarak antar in-between harus...',
+                options: [
+                    { text: 'Dirapatkan', correct: true },
+                    { text: 'Direnggangkan sejauh mungkin', correct: false },
+                    { text: 'Dihapus seluruhnya', correct: false }
+                ]
+            },
+            {
+                q: '3. Gerakan persiapan sebelum aksi utama, seperti menekuk lutut sebelum melompat, disebut prinsip...',
+                options: [
+                    { text: 'Follow Through', correct: false },
+                    { text: 'Anticipation', correct: true },
+                    { text: 'Staging', correct: false }
+                ]
+            },
+            {
+                q: '4. Pose penghubung di antara dua keypose yang menentukan arah lintasan lengkung (arc) disebut...',
+                options: [
+                    { text: 'Breakdown Pose', correct: true },
+                    { text: 'Solid Drawing', correct: false },
+                    { text: 'Exaggeration', correct: false }
+                ]
+            },
+            {
+                q: '5. Pada Graph Editor (Animation Curves), kurva mana yang menghasilkan gerak kaku konstan seperti robot?',
+                options: [
+                    { text: 'Ease In-Out', correct: false },
+                    { text: 'Bounce', correct: false },
+                    { text: 'Linear', correct: true }
+                ]
+            }
+        ];
+
+        let quizScore = 0;
+        let quizAnswered = 0;
+
+        function renderQuiz() {
+            const containerEl = document.getElementById('quizContainer');
+            if (!containerEl) return;
+            quizScore = 0;
+            quizAnswered = 0;
+            updateQuizHeader();
+            containerEl.innerHTML = '';
+
+            quizQuestions.forEach((item, qIdx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2.5';
+                card.dataset.answered = 'false';
+
+                const title = document.createElement('p');
+                title.className = 'text-xs font-bold text-white leading-relaxed';
+                title.textContent = item.q;
+                card.appendChild(title);
+
+                const optsWrap = document.createElement('div');
+                optsWrap.className = 'space-y-1.5';
+
+                const feedback = document.createElement('p');
+                feedback.className = 'text-[11px] font-semibold hidden';
+
+                item.options.forEach((opt) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full text-left px-3 py-2 rounded-lg text-xs bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 transition cursor-pointer';
+                    btn.textContent = opt.text;
+                    btn.addEventListener('click', () => {
+                        if (card.dataset.answered === 'true') return;
+                        card.dataset.answered = 'true';
+                        quizAnswered++;
+
+                        // Kunci semua tombol di soal ini
+                        optsWrap.querySelectorAll('button').forEach(b => {
+                            b.classList.add('opacity-70', 'cursor-default');
+                            b.classList.remove('hover:bg-slate-800');
+                        });
+
+                        feedback.classList.remove('hidden', 'text-emerald-400', 'text-rose-400');
+                        if (opt.correct) {
+                            quizScore += 20;
+                            btn.classList.remove('bg-slate-900', 'border-slate-700', 'opacity-70');
+                            btn.classList.add('bg-emerald-500/20', 'border-emerald-400', 'text-emerald-300');
+                            feedback.classList.add('text-emerald-400');
+                            feedback.textContent = 'Benar! (+20 poin)';
+                        } else {
+                            btn.classList.remove('bg-slate-900', 'border-slate-700', 'opacity-70');
+                            btn.classList.add('bg-rose-500/20', 'border-rose-400', 'text-rose-300');
+                            feedback.classList.add('text-rose-400');
+                            feedback.textContent = 'Kurang tepat. (+0 poin)';
+                        }
+                        updateQuizHeader();
+                    });
+                    optsWrap.appendChild(btn);
+                });
+
+                card.appendChild(optsWrap);
+                card.appendChild(feedback);
+                containerEl.appendChild(card);
+            });
+        }
+
+        function updateQuizHeader() {
+            const scoreEl = document.getElementById('quizScoreText');
+            const progEl = document.getElementById('quizProgressText');
+            if (scoreEl) {
+                scoreEl.innerHTML = `${quizScore} <span class="text-xs font-medium text-slate-500">/ 100</span>`;
+            }
+            if (progEl) {
+                progEl.textContent = `${quizAnswered} / ${quizQuestions.length} Terjawab`;
+            }
+        }
+
+        document.getElementById('resetQuizBtn').addEventListener('click', renderQuiz);
+        renderQuiz();
+
+        // Responsive Resize & Sidebar Toggle
+        function resizeViewport() {
+            if (!container.clientWidth || !container.clientHeight) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            if (currentModule === 2) drawCurveGraph();
+        }
+        window.addEventListener('resize', resizeViewport);
+
+        document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+            sidebarEl.classList.toggle('hidden');
+            setTimeout(resizeViewport, 50);
+        });
+
+        // Welcome Overlay Close Button
+        const welcomeOverlay = document.getElementById('welcomeOverlay');
+        const startLabBtn = document.getElementById('startLabBtn');
+        if (startLabBtn && welcomeOverlay) {
+            startLabBtn.addEventListener('click', () => {
+                welcomeOverlay.classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    welcomeOverlay.classList.add('hidden');
+                    resizeViewport();
+                }, 300);
+            });
+        }
+
+        // =========================
+        // 5. ANIMATION LOOP (2 detik tetap)
+        // =========================
+        function animate(now) {
+            requestAnimationFrame(animate);
+            if (isPlaying) {
+                const dt = now - lastTimestamp;
+                lastTimestamp = now;
+                animProgress += dt / DURATION_MS;
+
+                if (animProgress >= 1) {
+                    if (isLooping) {
+                        animProgress = animProgress % 1;
+                    } else {
+                        animProgress = 1;
+                        isPlaying = false;
+                        updatePlayButton();
+                    }
+                }
+                const targetFrame = Math.min(TOTAL_FRAMES - 1, Math.floor(animProgress * TOTAL_FRAMES));
+                if (targetFrame !== currentFrame) {
+                    currentFrame = targetFrame;
+                    const tr = getBallTransform(currentFrame);
+                    ball.position.set(tr.x, tr.y, 0);
+                    ball.scale.set(tr.scaleX, tr.scaleY, tr.scaleZ);
+                    ball.rotation.z = tr.rotZ;
+                    updateArcAndOnions();
+                    updateUI();
+                }
+            } else {
+                lastTimestamp = now;
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            rebuildTimeline();
+            applyFrame(0);
+            updatePlayButton();
+            lastTimestamp = performance.now();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
