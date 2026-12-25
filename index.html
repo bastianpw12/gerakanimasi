@@ -55,7 +55,7 @@
                     </p>
                     <div class="pt-1">
                         <p class="text-slate-500 text-xs">Salam hangat,</p>
-                        <p class="font-bold text-sky-600">Bastian Puji W.</p>
+                        <p class="font-bold text-sky-600">Bastian Puji Widodo</p>
                     </div>
                 </div>
 
@@ -194,7 +194,7 @@
                             <input id="fpsSlider" type="range" min="4" max="100" value="24" class="w-28 sm:w-36 accent-cyan-400 cursor-pointer">
                             <span id="fpsValue" class="text-xs font-bold text-cyan-300 w-14 text-right">24 fps</span>
                             <div class="h-4 w-px bg-slate-800"></div>
-                            <span id="durationValue" class="text-[11px] font-medium text-emerald-400">2.00 dtk (Tetap)</span>
+                            <span id="durationValue" class="text-[11px] font-medium text-emerald-400">1.00 dtk (Tetap)</span>
                         </div>
                     </div>
 
@@ -283,7 +283,7 @@
                     <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
                         <div class="flex justify-between text-[10px] text-slate-400 mb-1.5">
                             <span>Sumbu Y: Posisi</span>
-                            <span>Sumbu X: Waktu (2 dtk)</span>
+                            <span>Sumbu X: Waktu (1 dtk)</span>
                         </div>
                         <canvas id="curveCanvas" class="w-full h-48 rounded-lg bg-slate-900 border border-slate-800"></canvas>
                     </div>
@@ -322,46 +322,134 @@
         let showOnion = true;
         let enableSquash = true;
         let enableEase = true;
-        let activeCurve = 'easeInOut';
+        let activeCurve = 'sine';
+
+        // Helper fungsi Bounce berdasarkan faktor pantulan (power) dan jumlah fase
+        function makeBounce(power, bounces) {
+            const weights = [];
+            let sum = 0;
+            for (let i = 0; i < bounces; i++) {
+                const w = i === 0 ? 1 : 2 / Math.pow(power, i);
+                weights.push(w);
+                sum += w;
+            }
+            const starts = [];
+            let acc = 0;
+            for (let i = 0; i < bounces; i++) {
+                starts.push(acc / sum);
+                acc += weights[i];
+            }
+            return (t) => {
+                if (t <= 0) return 0;
+                if (t >= 1) return 1;
+                for (let i = 0; i < bounces; i++) {
+                    const s = starts[i];
+                    const e = i === bounces - 1 ? 1 : starts[i + 1];
+                    if (t >= s && t <= e) {
+                        const u = (t - s) / (e - s);
+                        if (i === 0) {
+                            return u * u;
+                        } else {
+                            const h = 1 / Math.pow(power, i * 2);
+                            const v = (u - 0.5) * 2; // -1..1
+                            return 1 - h * (1 - v * v);
+                        }
+                    }
+                }
+                return 1;
+            };
+        }
+
+        // Helper fungsi Uniform (Slow In - Linear - Slow Out)
+        function makeUniform(inFrac, outFrac) {
+            return (t) => {
+                if (t <= 0) return 0;
+                if (t >= 1) return 1;
+                const d = inFrac / 2;
+                if (t < inFrac) {
+                    const u = t / inFrac;
+                    return (u * u * d) / (1 - d * 2);
+                } else if (t > 1 - outFrac) {
+                    const u = (1 - t) / outFrac;
+                    return 1 - (u * u * (outFrac / 2)) / (1 - d * 2);
+                } else {
+                    return (t - d) / (1 - d * 2);
+                }
+            };
+        }
+
+        // Helper fungsi Physical (Damped Harmonic Oscillation / Spring)
+        function makePhysical(damping, freq) {
+            return (t) => {
+                if (t <= 0) return 0;
+                if (t >= 1) return 1;
+                return 1 - Math.exp(-damping * t * 1.6) * Math.cos(freq * Math.PI * 2 * t);
+            };
+        }
 
         const curveDefinitions = {
             linear: {
-                name: 'Linear (Konstan)',
+                name: 'LINEAR',
                 desc: 'Kecepatan konstan dari awal sampai akhir tanpa percepatan. Terlihat kaku seperti robot.',
                 fn: (t) => t
             },
-            easeIn: {
-                name: 'Ease In (Slow Out)',
-                desc: 'Mulai perlahan di awal lalu melesat makin cepat menjelang akhir lintasan.',
-                fn: (t) => t * t * t
+            sine: {
+                name: 'SINE',
+                desc: 'Percepatan dan perlambatan halus berbasis gelombang sinus (Ease In-Out lembut).',
+                fn: (t) => -(Math.cos(Math.PI * t) - 1) / 2
             },
-            easeOut: {
-                name: 'Ease Out (Slow In)',
-                desc: 'Meluncur cepat di awal lalu melambat halus saat mendekati titik berhenti.',
-                fn: (t) => 1 - Math.pow(1 - t, 3)
+            power2: {
+                name: 'POWER: 2',
+                desc: 'Kurva kuadrat (pangkat 2). Awal dan akhir lebih melandai dibanding kurva Sine.',
+                fn: (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
             },
-            easeInOut: {
-                name: 'Ease In-Out (Smooth)',
-                desc: 'Gerakan paling alami: mulai pelan, cepat di tengah, lalu melambat saat berhenti.',
-                fn: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+            power4: {
+                name: 'POWER: 4',
+                desc: 'Kurva pangkat 4. Sangat lambat di awal dan akhir, lalu melesat sangat cepat di tengah.',
+                fn: (t) => t < 0.5 ? 8 * Math.pow(t, 4) : 1 - Math.pow(-2 * t + 2, 4) / 2
             },
-            bounce: {
-                name: 'Bounce (Memantul)',
-                desc: 'Efek pantulan elastis bertahap seperti benda jatuh membentur permukaan keras.',
+            uniform1412: {
+                name: 'UNIFORM: 1/4, 1/2',
+                desc: 'Awal & akhir pendek (1/4) dengan bagian tengah bergerak konstan lebih tegas.',
+                fn: makeUniform(0.25, 0.25)
+            },
+            uniform1212: {
+                name: 'UNIFORM: 1/2, 1/2',
+                desc: 'Transisi Ease In/Out yang seimbang (1/2) di awal dan akhir lintasan.',
+                fn: makeUniform(0.5, 0.5)
+            },
+            bounce22: {
+                name: 'BOUNCE: 2, 2',
+                desc: 'Jatuh lalu memantul 1 kali secara elastis (2 fase pantulan).',
+                fn: makeBounce(2, 2)
+            },
+            bounce24: {
+                name: 'BOUNCE: 2, 4',
+                desc: 'Jatuh lalu memantul bertahap hingga berhenti (4 fase pantulan).',
+                fn: makeBounce(2, 4)
+            },
+            physical45: {
+                name: 'PHYSICAL: 4, 5',
+                desc: 'Osilasi pegas cepat (frekuensi tinggi 5) yang meredam halus ke titik target.',
+                fn: makePhysical(4, 5)
+            },
+            physical33: {
+                name: 'PHYSICAL: 3, 3',
+                desc: 'Osilasi pegas sedang (frekuensi 3) dengan overshoot tinggi di awal.',
+                fn: makePhysical(3, 3)
+            },
+            physical315: {
+                name: 'PHYSICAL: 3, 3/2',
+                desc: 'Osilasi lembut sekali melewati target lalu kembali tenang (overshoot ringan).',
+                fn: makePhysical(3, 1.5)
+            },
+            bounceUniform: {
+                name: 'BOUNCE + UNIFORM',
+                desc: 'Gabungan ancang-ancang lambat (Uniform) di awal lalu berakhir dengan pantulan Bounce.',
                 fn: (t) => {
-                    const n1 = 7.5625, d1 = 2.75;
-                    if (t < 1 / d1) return n1 * t * t;
-                    else if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
-                    else if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
-                    else return n1 * (t -= 2.625 / d1) * t + 0.984375;
-                }
-            },
-            back: {
-                name: 'Back (Overshoot)',
-                desc: 'Melewati target sedikit sebelum kembali berhenti. Sangat baik untuk efek komedi/kartun.',
-                fn: (t) => {
-                    const c1 = 1.70158, c3 = c1 + 1;
-                    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+                    const b = makeBounce(2, 4);
+                    const u = t < 0.25 ? (t / 0.25) * (t / 0.25) * 0.12 : 0.12 + ((t - 0.25) / 0.75) * 0.88;
+                    return b(u);
                 }
             }
         };
@@ -800,43 +888,71 @@
             const h = canvas.height = canvas.clientHeight;
             ctx.clearRect(0, 0, w, h);
 
-            const pad = 20;
-            const gw = w - pad * 2;
-            const gh = h - pad * 2;
+            const padX = 20;
+            const padTop = 36; // Ruang ekstra di atas untuk overshoot Physical
+            const padBottom = 18;
+            const gw = w - padX * 2;
+            const gh = h - padTop - padBottom;
+
+            const fn = curveDefinitions[activeCurve].fn;
+
+            // Hitung rentang Y agar kurva Physical yang overshoot > 1 tetap terlihat rapi
+            let maxY = 1.0;
+            for (let i = 0; i <= 100; i++) {
+                const v = fn(i / 100);
+                if (v > maxY) maxY = v;
+            }
+            const yScale = maxY > 1.05 ? maxY * 1.05 : 1.0;
+            const mapY = (val) => (h - padBottom) - (val / yScale) * gh;
+
+            // Kotak batas area 0..1
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.35)';
+            ctx.fillRect(padX, mapY(1), gw, mapY(0) - mapY(1));
 
             // Grid
             ctx.strokeStyle = '#1e293b';
             ctx.lineWidth = 1;
             for (let i = 0; i <= 4; i++) {
-                const gx = pad + (gw / 4) * i;
-                const gy = pad + (gh / 4) * i;
-                ctx.beginPath(); ctx.moveTo(gx, pad); ctx.lineTo(gx, h - pad); ctx.stroke();
-                ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(w - pad, gy); ctx.stroke();
+                const gx = padX + (gw / 4) * i;
+                const gy = mapY(i / 4);
+                ctx.beginPath(); ctx.moveTo(gx, mapY(1)); ctx.lineTo(gx, mapY(0)); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(padX, gy); ctx.lineTo(w - padX, gy); ctx.stroke();
             }
 
-            // Curve
-            const fn = curveDefinitions[activeCurve].fn;
-            ctx.strokeStyle = '#818cf8';
-            ctx.lineWidth = 3;
+            // Garis batas target Y = 1
+            ctx.strokeStyle = '#475569';
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(padX, mapY(1)); ctx.lineTo(w - padX, mapY(1)); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Kurva Utama
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.8;
             ctx.beginPath();
-            for (let i = 0; i <= 60; i++) {
-                const t = i / 60;
+            for (let i = 0; i <= 120; i++) {
+                const t = i / 120;
                 const val = fn(t);
-                const x = pad + t * gw;
-                const y = (h - pad) - val * gh;
+                const x = padX + t * gw;
+                const y = mapY(val);
                 if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             }
             ctx.stroke();
 
-            // Playhead
+            // Titik Awal (Merah) & Titik Akhir (Biru)
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(padX, mapY(0), 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#0ea5e9';
+            ctx.beginPath(); ctx.arc(padX + gw, mapY(1), 4, 0, Math.PI * 2); ctx.fill();
+
+            // Playhead Kuning
             const denom = Math.max(1, TOTAL_FRAMES - 1);
             const tNow = currentFrame / denom;
-            const px = pad + tNow * gw;
-            const py = (h - pad) - fn(tNow) * gh;
+            const px = padX + tNow * gw;
+            const py = mapY(fn(tNow));
 
             ctx.strokeStyle = '#fbbf24';
             ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.moveTo(px, pad); ctx.lineTo(px, h - pad); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(px, padTop - 16); ctx.lineTo(px, mapY(0)); ctx.stroke();
 
             ctx.fillStyle = '#fbbf24';
             ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
@@ -931,7 +1047,7 @@
             fps = parseInt(e.target.value, 10);
             TOTAL_FRAMES = fps;
             document.getElementById('fpsValue').textContent = `${fps} fps`;
-            document.getElementById('durationValue').textContent = '2.00 dtk (Tetap)';
+            document.getElementById('durationValue').textContent = '1.00 dtk (Tetap)';
             currentFrame = Math.min(TOTAL_FRAMES - 1, Math.floor(animProgress * TOTAL_FRAMES));
             rebuildTimeline();
             applyFrame(currentFrame);
